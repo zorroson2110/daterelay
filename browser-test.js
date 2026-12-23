@@ -25,10 +25,52 @@ try {
   const data = JSON.parse(await readFile(await (await pending).path(),'utf8'))
   assert.equal(data.length,64)
   assert.equal(data.filter(row=>row.delta).length,29)
+
+  const cells = page.locator('#cells button')
+  const next = page.getByRole('button', {name:'Next changed date'})
+  assert.equal(await next.count(),1)
+  const changed = data.flatMap((row,i)=>row.delta ? [i] : [])
+  const [first,second] = changed
+  const formatDay = day => new Intl.DateTimeFormat('en-US',{
+    timeZone:'UTC',month:'short',day:'numeric',year:'numeric'
+  }).format(new Date(day))
+  const expectRoute = async i => {
+    const row = data[i]
+    assert.equal(await cells.nth(i).getAttribute('aria-pressed'),'true')
+    assert.equal(await page.inputValue('#from'),row.from)
+    assert.equal(await page.inputValue('#to'),row.to)
+    assert.equal(await page.innerText('#source'),formatDay(row.date))
+    assert.equal(await page.innerText('#dest'),formatDay(row.actual))
+    assert.equal(await page.innerText('#stored'),row.stored)
+    assert.equal(await page.locator('#shift').getAttribute('data-kind'),'changed')
+    assert.equal(await next.evaluate(button=>button === document.activeElement),true)
+  }
+  assert.equal(data[0].delta,0)
+  await cells.first().click()
+  await next.focus()
+  await page.keyboard.press('Enter')
+  await expectRoute(first)
+  await cells.nth(changed.at(-1)).click()
+  await next.focus()
+  await page.keyboard.press('Enter')
+  await expectRoute(first)
+  await page.keyboard.press('Enter')
+  await expectRoute(second)
+
+  const afterJump = page.waitForEvent('download')
+  await page.click('#save')
+  assert.deepEqual(JSON.parse(await readFile(await (await afterJump).path(),'utf8')),data)
+  await page.click('#control')
+  assert.equal(await next.isDisabled(),true)
+  assert.equal(await cells.count(),64)
+  await page.click('#control')
+  assert.equal(await next.isEnabled(),true)
+
   await page.setViewportSize({width:375,height:820})
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth))
   await page.fill('#day','')
   assert.ok(await page.isHidden('#results'))
+  assert.equal(await page.locator('#next-change').isDisabled(),true)
   await page.fill('#day','2025-11-02')
   await page.selectOption('#mode','utc')
   assert.equal(await page.innerText('#shift'),'1 day early')

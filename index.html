@@ -19,6 +19,7 @@ a,button{font:650 14px/1.4 system-ui,sans-serif;color:var(--blue);text-decoratio
 a:hover{text-decoration:underline;text-underline-offset:4px}
 button{border:1px solid var(--line);background:white;border-radius:9px;padding:10px 15px;cursor:pointer}
 button:hover{filter:brightness(.94)}
+#next-change:disabled{opacity:.55;cursor:default}
 :focus-visible{outline:3px solid #4771ff;outline-offset:3px}
 h1,h2,p{margin:0}
 h1{font-size:clamp(38px,5.6vw,62px);line-height:1.06;letter-spacing:-.06em;margin:10px 0 14px}
@@ -105,7 +106,10 @@ input,select{padding:8px 5px;font-size:14px}
 <p id="explain"></p><button id="control">Try date only</button></div>
 </section>
 <section class="board">
-<div class="row"><div><h2 id="count"></h2><p>Select a cell to inspect its route. Numbers show the change in days.</p></div><button id="save">Save JSON ↓</button></div>
+<div class="row">
+<div><h2 id="count"></h2><p>Select a cell to inspect its route. Numbers show the change in days.</p></div>
+<div class="row"><button id="next-change" type="button" disabled>Next changed date</button><button id="save">Save JSON ↓</button></div>
+</div>
 <div class="scroll" tabindex="0" role="region" aria-label="Time zone results">
 <table aria-label="Rows are saving cities, columns are reading cities"><thead id="heads"></thead><tbody id="cells"></tbody></table>
 </div>
@@ -254,6 +258,12 @@ function shift(delta) {
 }
 
 const gridButtons = []
+function selectRoute(from,to) {
+  $('from').value = from
+  $('to').value = to
+  show()
+}
+
 function makeGrid() {
   const header = document.createElement('tr')
   header.append(node('th','Saved ↓'))
@@ -273,11 +283,7 @@ function makeGrid() {
     zones.forEach((to,j) => {
       const td = document.createElement('td')
       const button = document.createElement('button')
-      button.onclick = () => {
-        $('from').value = from
-        $('to').value = to
-        show()
-      }
+      button.onclick = () => selectRoute(from,to)
       gridButtons.push(button)
       td.append(button)
       tr.append(td)
@@ -318,12 +324,14 @@ function render() {
     rows = []
     $('alert').textContent = e.message
     $('results').hidden = true
+    $('next-change').disabled = true
     return
   }
   $('alert').textContent = ''
   $('results').hidden = false
   $('control').textContent = $('mode').value === 'plain' ? 'Try local midnight' : 'Try date only'
   const count = rows.filter(r => r.delta !== 0).length
+  $('next-change').disabled = count === 0
   $('count').textContent = count + ' of ' + rows.length + ' routes change the date'
   rows.forEach((r,i) => {
     const button = gridButtons[i]
@@ -349,6 +357,17 @@ $('swap').onclick = () => {
 $('control').onclick = () => {
   $('mode').value = $('mode').value === 'plain' ? 'instant' : 'plain'
   render()
+}
+$('next-change').onclick = () => {
+  const from = $('from').value, to = $('to').value
+  const start = rows.findIndex(r => r.from === from && r.to === to)
+  for (let offset=1; offset<=rows.length; offset++) {
+    const r = rows[(start + offset) % rows.length]
+    if (r.delta !== 0) {
+      selectRoute(r.from,r.to)
+      return
+    }
+  }
 }
 $('save').onclick = () => {
   const link = document.createElement('a')

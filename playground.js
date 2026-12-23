@@ -15,6 +15,12 @@ function shift(delta) {
 }
 
 const gridButtons = []
+function selectRoute(from,to) {
+  $('from').value = from
+  $('to').value = to
+  show()
+}
+
 function makeGrid() {
   const header = document.createElement('tr')
   header.append(node('th','Saved ↓'))
@@ -34,11 +40,7 @@ function makeGrid() {
     zones.forEach((to,j) => {
       const td = document.createElement('td')
       const button = document.createElement('button')
-      button.onclick = () => {
-        $('from').value = from
-        $('to').value = to
-        show()
-      }
+      button.onclick = () => selectRoute(from,to)
       gridButtons.push(button)
       td.append(button)
       tr.append(td)
@@ -79,12 +81,14 @@ function render() {
     rows = []
     $('alert').textContent = e.message
     $('results').hidden = true
+    $('next-change').disabled = true
     return
   }
   $('alert').textContent = ''
   $('results').hidden = false
   $('control').textContent = $('mode').value === 'plain' ? 'Try local midnight' : 'Try date only'
   const count = rows.filter(r => r.delta !== 0).length
+  $('next-change').disabled = count === 0
   $('count').textContent = count + ' of ' + rows.length + ' routes change the date'
   rows.forEach((r,i) => {
     const button = gridButtons[i]
@@ -110,6 +114,17 @@ $('swap').onclick = () => {
 $('control').onclick = () => {
   $('mode').value = $('mode').value === 'plain' ? 'instant' : 'plain'
   render()
+}
+$('next-change').onclick = () => {
+  const from = $('from').value, to = $('to').value
+  const start = rows.findIndex(r => r.from === from && r.to === to)
+  for (let offset=1; offset<=rows.length; offset++) {
+    const r = rows[(start + offset) % rows.length]
+    if (r.delta !== 0) {
+      selectRoute(r.from,r.to)
+      return
+    }
+  }
 }
 $('save').onclick = () => {
   const link = document.createElement('a')

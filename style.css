@@ -11,6 +11,7 @@ a,button{font:650 14px/1.4 system-ui,sans-serif;color:var(--blue);text-decoratio
 a:hover{text-decoration:underline;text-underline-offset:4px}
 button{border:1px solid var(--line);background:white;border-radius:9px;padding:10px 15px;cursor:pointer}
 button:hover{filter:brightness(.94)}
+#next-change:disabled{opacity:.55;cursor:default}
 :focus-visible{outline:3px solid #4771ff;outline-offset:3px}
 h1,h2,p{margin:0}
 h1{font-size:clamp(38px,5.6vw,62px);line-height:1.06;letter-spacing:-.06em;margin:10px 0 14px}
