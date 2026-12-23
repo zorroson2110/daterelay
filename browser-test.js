@@ -48,6 +48,29 @@ try {
     save, load:(p,stored)=>p.evaluate(s=>new Date(s).getDate() === 29 ? '2024-02-29' : s,stored)
   }, options)
   assert.equal(broken.failures,2)
+
+  const dateInputOptions = {zones:['UTC','America/Los_Angeles'],dates:['2024-03-01']}
+  const dateFromLocalGetters = await checkPages(browser, {
+    save,
+    load: async (p,stored) => {
+      await save(p,stored)
+      return p.locator('input').evaluate(input => {
+        const date = input.valueAsDate
+        const month = String(date.getMonth() + 1).padStart(2,'0')
+        const day = String(date.getDate()).padStart(2,'0')
+        return date.getFullYear() + '-' + month + '-' + day
+      })
+    }
+  }, dateInputOptions)
+  const actualIn = zone => dateFromLocalGetters.rows.filter(row=>row.to === zone).map(row=>row.actual)
+  assert.deepEqual(actualIn('UTC'),['2024-03-01','2024-03-01'])
+  assert.deepEqual(actualIn('America/Los_Angeles'),['2024-02-29','2024-02-29'])
+  assert.equal(dateFromLocalGetters.failures,2)
+
+  // Reading input.value directly preserves the calendar day in both zones.
+  const dateFromValue = await checkPages(browser, roundTrip, dateInputOptions)
+  assert.ok(dateFromValue.ok)
+  assert.deepEqual(dateFromValue.rows.map(row=>row.actual),new Array(4).fill('2024-03-01'))
   assert.equal(browser.contexts().length,0)
-  console.log(engine+' passed offline lab, download, mobile and Playwright controls')
+  console.log(engine+' passed offline lab, download, mobile, Playwright and date-input controls')
 } finally { await browser.close() }
